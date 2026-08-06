@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, ShoppingBag, User, HandHeart } from 'lucide-react';
+import { ShoppingBag, User, HandHeart, Utensils } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export const FloatingBottomNav = () => {
@@ -7,9 +7,8 @@ export const FloatingBottomNav = () => {
   const navigate = useNavigate();
   
   const navItems = [
-    { id: 'home', icon: Home, path: '/home' },
+    { id: 'browse', icon: Utensils, path: '/seeker' },
     { id: 'donate', icon: HandHeart, path: '/donor' },
-    { id: 'orders', icon: ShoppingBag, path: '/seeker' },
     { id: 'profile', icon: User, path: '/dashboard' }
   ];
 

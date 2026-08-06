@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MoreVertical, Minus, Plus, Star, Heart } from "lucide-react";
+import { ArrowLeft, MapPin, Phone, Package, User, Clock } from "lucide-react";
 import { CircleIconButton } from "./UI/CircleIconButton";
-import { PillButton } from "./UI/PillButton";
 import axios from "axios";
 import "../Css/ProductDetail.css";
 
@@ -12,8 +11,12 @@ export const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
-  const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [ordering, setOrdering] = useState(false);
+  const [ordered, setOrdered] = useState(false);
+  const [error, setError] = useState("");
+
+  const currentUserId = localStorage.getItem("user_id");
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -35,38 +38,48 @@ export const ProductDetail = () => {
 
   const handleOrder = async () => {
     const token = localStorage.getItem("profile_token");
+    setOrdering(true);
+    setError("");
     try {
       await axios.post(`${API}/api/food/order`, { foodId: product._id }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      alert("Order placed successfully!");
-      navigate('/seeker');
+      setOrdered(true);
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to place order.");
+      setError(err.response?.data?.message || "Failed to place request.");
+    } finally {
+      setOrdering(false);
     }
   };
 
-  if (loading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading...</div>;
-  if (!product) return <div style={{ padding: 40, textAlign: 'center' }}>Product not found.</div>;
+  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-subtext)' }}>Loading...</div>;
+  if (!product) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-subtext)' }}>Listing not found.</div>;
 
-  const imageUrl = product.food_img ? `${API}${product.food_img}` : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
+  const isOwnDonation = product.donorId && (
+    String(product.donorId._id) === String(currentUserId) ||
+    String(product.donorId) === String(currentUserId)
+  );
 
   return (
     <div className="product-detail-page">
       {/* Top Nav */}
       <header className="pd-header">
         <CircleIconButton icon={ArrowLeft} onClick={() => navigate(-1)} />
-        <h2 className="heading-md" style={{ fontSize: '18px' }}>Product Details</h2>
-        <CircleIconButton icon={MoreVertical} onClick={() => {}} />
+        <h2 className="heading-md" style={{ fontSize: '18px' }}>Food Details</h2>
+        <div style={{ width: 40 }} />
       </header>
 
-      {/* Main Image & Badges */}
+      {/* Hero Image */}
       <div className="pd-image-section">
-        <div className="badge-best-seller">⭐ Best Seller</div>
-        <div className="badge-discount">20% Off</div>
-        
         <div className="pd-image-wrapper">
-          <img src={imageUrl} alt={product.food_type} className="pd-image" />
+          <div style={{ 
+            width: '100%', height: '100%', 
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'linear-gradient(135deg, #FBF2DD, #F9DCE0)',
+            fontSize: '80px'
+          }}>
+            🍱
+          </div>
         </div>
       </div>
 
@@ -76,46 +89,94 @@ export const ProductDetail = () => {
           <h1 className="pd-title">
             <span className="text-accent-italic">{product.food_type}</span>
           </h1>
-          
-          <div className="quantity-stepper">
-            <button className="stepper-btn" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
-              <Minus size={16} color="#FFFFFF" />
-            </button>
-            <span className="stepper-value">{quantity}</span>
-            <button className="stepper-btn" onClick={() => setQuantity(quantity + 1)}>
-              <Plus size={16} color="#FFFFFF" />
-            </button>
+          <span style={{
+            background: 'var(--card-yellow)',
+            color: 'var(--accent-black)',
+            borderRadius: '999px',
+            padding: '6px 16px',
+            fontSize: '13px',
+            fontWeight: 700,
+            fontFamily: 'var(--font-heading)'
+          }}>Free</span>
+        </div>
+
+        {/* Info rows */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', margin: '16px 0 24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-subtext)', fontSize: '15px' }}>
+            <Package size={18} color="var(--accent-black)" />
+            <span>Quantity: <strong style={{ color: 'var(--text-heading)' }}>{product.amount}</strong></span>
           </div>
-        </div>
-
-        <div className="pd-rating-row">
-          <Star size={18} fill="#F5A623" color="#F5A623" />
-          <span className="rating-text">4.8 (120 Reviews)</span>
-        </div>
-
-        <div className="pd-price-row">
-          <span className="price-tag">Free</span>
-          <span className="price-strikethrough">$12.00</span>
-        </div>
-
-        <div className="pd-about-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <h3 className="heading-md" style={{ fontSize: '20px' }}>About</h3>
-            <button className="heart-btn">
-              <Heart size={24} color="var(--highlight-red)" />
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-subtext)', fontSize: '15px' }}>
+            <MapPin size={18} color="var(--accent-black)" />
+            <span>{product.location}</span>
           </div>
-          <p className="text-subtext">
-            Freshly prepared {product.food_type.toLowerCase()} available for pickup at {product.location}. 
-            Prepared with quality ingredients. Contact {product.contact} for details.
-            <span style={{ color: 'var(--accent-black)', fontWeight: 600, marginLeft: '4px', cursor: 'pointer' }}>See More...</span>
-          </p>
+          {product.donorId?.name && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-subtext)', fontSize: '15px' }}>
+              <User size={18} color="var(--accent-black)" />
+              <span>Donated by <strong style={{ color: 'var(--text-heading)' }}>{product.donorId.name}</strong></span>
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-subtext)', fontSize: '15px' }}>
+            <Phone size={18} color="var(--accent-black)" />
+            <span>Contact: <strong style={{ color: 'var(--text-heading)' }}>{product.contact}</strong></span>
+          </div>
+          {product.available_time && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-subtext)', fontSize: '15px' }}>
+              <Clock size={18} color="var(--accent-black)" />
+              <span>Available until: <strong style={{ color: 'var(--text-heading)' }}>{new Date(product.available_time).toLocaleString()}</strong></span>
+            </div>
+          )}
         </div>
+
+        {/* Success State */}
+        {ordered && (
+          <div style={{ 
+            background: 'rgba(34, 197, 94, 0.1)', color: '#16A34A',
+            padding: '16px', borderRadius: '16px', textAlign: 'center',
+            fontFamily: 'var(--font-heading)', fontWeight: 700, marginBottom: '16px'
+          }}>
+            ✓ Request sent! The donor will confirm your request.
+          </div>
+        )}
+
+        {error && (
+          <div style={{ 
+            background: 'rgba(232, 84, 62, 0.1)', color: 'var(--highlight-red)',
+            padding: '16px', borderRadius: '16px', textAlign: 'center', marginBottom: '16px', fontSize: '14px'
+          }}>
+            {error}
+          </div>
+        )}
 
         <div className="pd-footer">
-          <PillButton fullWidth onClick={handleOrder} style={{ padding: '20px' }}>
-            Buy Now
-          </PillButton>
+          {isOwnDonation ? (
+            <div style={{
+              width: '100%', padding: '18px',
+              background: 'rgba(0,0,0,0.05)', borderRadius: '999px',
+              textAlign: 'center', color: 'var(--text-subtext)',
+              fontFamily: 'var(--font-heading)', fontWeight: 600, fontSize: '15px'
+            }}>
+              This is your donation
+            </div>
+          ) : ordered ? (
+            <button onClick={() => navigate('/seeker')} style={{
+              width: '100%', padding: '18px',
+              background: 'var(--accent-black)', border: 'none', borderRadius: '999px',
+              color: '#fff', fontFamily: 'var(--font-heading)', fontWeight: 700,
+              fontSize: '16px', cursor: 'pointer'
+            }}>
+              Browse More
+            </button>
+          ) : (
+            <button onClick={handleOrder} disabled={ordering} style={{
+              width: '100%', padding: '18px',
+              background: 'var(--accent-black)', border: 'none', borderRadius: '999px',
+              color: '#fff', fontFamily: 'var(--font-heading)', fontWeight: 700,
+              fontSize: '16px', cursor: 'pointer', opacity: ordering ? 0.7 : 1
+            }}>
+              {ordering ? "Sending Request…" : "Request This Food"}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,11 +1,18 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { PillButton } from "./UI/PillButton";
 import { CircleIconButton } from "./UI/CircleIconButton";
 
 export const Index = () => {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem("profile_token");
+    if (token) {
+      navigate("/seeker");
+    }
+  }, [navigate]);
 
   return (
     <div className="splash-page">

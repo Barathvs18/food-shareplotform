@@ -23,7 +23,8 @@ const Login = () => {
       localStorage.setItem("profile_token", res.data.token);
       localStorage.setItem("user_name", res.data.user?.name || "");
       localStorage.setItem("user_email", res.data.user?.email || "");
-      navigate("/home");
+      localStorage.setItem("user_id", res.data.user?._id || "");
+      navigate("/seeker");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Check your credentials.");
     } finally {
