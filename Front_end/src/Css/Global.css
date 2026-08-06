@@ -32,6 +32,9 @@
   --shadow-nav: 0 -4px 24px rgba(0, 0, 0, 0.05);
   
   --padding-base: 24px;
+  
+  /* Nav bar height — used for padding to prevent overlap */
+  --nav-height: 88px;
 }
 
 *, *::before, *::after {
@@ -83,25 +86,51 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 800;
 }
 
-/* ── Global Utilities ─────────────────────────────────────────────────────────── */
-.price-tag {
+/* ── Button Utilities ─────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-family: var(--font-heading);
-  font-weight: 700;
-  color: var(--accent-black);
-  font-size: 18px;
-}
-.price-strikethrough {
-  text-decoration: line-through;
-  color: var(--text-subtext);
-  font-size: 14px;
-  margin-left: 8px;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+  border: none;
 }
 
-.highlight-red {
-  color: var(--highlight-red);
+.btn-primary {
+  background: var(--accent-black);
+  color: var(--text-white);
+  padding: 14px 28px;
 }
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
+.btn-ghost {
+  background: rgba(0,0,0,0.05);
+  color: var(--text-heading);
+  padding: 10px 20px;
+}
+.btn-ghost:hover { background: rgba(0,0,0,0.08); }
+
+.w-full { width: 100%; }
+
+/* ── Spinner ──────────────────────────────────────────────────────────── */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(0,0,0,0.08);
+  border-top-color: var(--accent-black);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 40px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Global Utilities ─────────────────────────────────────────────────────────── */
 a {
   text-decoration: none;
   color: inherit;

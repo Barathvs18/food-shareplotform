@@ -28,7 +28,7 @@
 .dashboard-layout {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 40px 40px 120px 40px;
+  padding: 40px 40px calc(var(--nav-height) + 24px) 40px;
 }
 
 .dashboard-tabs {
@@ -173,7 +173,7 @@
 }
 
 @media (max-width: 600px) {
-  .dashboard-layout { padding: 24px 16px 100px 16px; }
+  .dashboard-layout { padding: 24px 16px calc(var(--nav-height) + 16px) 16px; }
   .dashboard-header { padding: 16px 20px; flex-direction: column; gap: 12px; align-items: flex-start; }
   .orders-grid { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; align-items: flex-start; gap: 12px; }

@@ -1,21 +1,23 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, ArrowLeft, RefreshCw, Inbox, Check, MapPin, Mail, Soup, Clock, Package } from "lucide-react";
+import { 
+  LayoutDashboard, RefreshCw, Inbox, Check, MapPin, Mail, Soup, Package, Phone
+} from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL;
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const UserDashboard = () => {
-  const [pendingOrders, setPendingOrders] = useState([]); // Donor view
-  const [myRequests, setMyRequests] = useState([]); // Seeker view
+  const [pendingOrders, setPendingOrders] = useState([]);
+  const [myRequests, setMyRequests] = useState([]);
   const [loadingDonor, setLoadingDonor] = useState(true);
   const [loadingSeeker, setLoadingSeeker] = useState(true);
   const [confirmingId, setConfirmingId] = useState(null);
-  
-  const [activeTab, setActiveTab] = useState("donor"); // "donor" | "seeker"
+  const [activeTab, setActiveTab] = useState("donor");
   const [toast, setToast] = useState("");
   const navigate = useNavigate();
   const token = localStorage.getItem("profile_token");
+  const userName = localStorage.getItem("user_name") || "User";
 
   useEffect(() => {
     if (!token) { navigate("/login"); return; }
@@ -31,7 +33,9 @@ export const UserDashboard = () => {
   const fetchPendingOrders = async () => {
     setLoadingDonor(true);
     try {
-      const res = await axios.get(`${API}/api/food/pending-orders`, { headers: { token } });
+      const res = await axios.get(`${API}/api/food/pending-orders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setPendingOrders(res.data.orders || []);
     } catch {
       setPendingOrders([]);
@@ -43,7 +47,9 @@ export const UserDashboard = () => {
   const fetchMyRequests = async () => {
     setLoadingSeeker(true);
     try {
-      const res = await axios.get(`${API}/api/food/my-requests`, { headers: { token } });
+      const res = await axios.get(`${API}/api/food/my-requests`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setMyRequests(res.data.orders || []);
     } catch {
       setMyRequests([]);
@@ -55,7 +61,9 @@ export const UserDashboard = () => {
   const handleConfirm = async (orderId) => {
     setConfirmingId(orderId);
     try {
-      await axios.put(`${API}/api/food/confirm/${orderId}`, {}, { headers: { token } });
+      await axios.put(`${API}/api/food/confirm/${orderId}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       showToast("✓ Order confirmed! The seeker has been notified.");
       fetchPendingOrders();
     } catch (err) {
@@ -65,162 +73,209 @@ export const UserDashboard = () => {
     }
   };
 
+  const handleLogout = () => {
+    localStorage.clear();
+    navigate("/login");
+  };
+
   return (
     <div className="dashboard-page">
       <header className="dashboard-header">
         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <LayoutDashboard size={24} /> User Dashboard
+          <LayoutDashboard size={24} /> Dashboard
         </h2>
-        <button className="btn btn-ghost" style={{ fontSize: "0.85rem", padding: "8px 16px", display: 'flex', alignItems: 'center', gap: '6px' }}
-          onClick={() => navigate("/home")}>
-          <ArrowLeft size={16} /> Back to Home
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{ fontSize: '14px', color: 'var(--text-subtext)', fontFamily: 'var(--font-body)' }}>
+            Hi, <strong style={{ color: 'var(--text-heading)' }}>{userName}</strong>
+          </span>
+          <button
+            onClick={handleLogout}
+            style={{
+              background: 'rgba(232, 84, 62, 0.1)', color: 'var(--highlight-red)',
+              border: 'none', borderRadius: '999px', padding: '8px 16px',
+              fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '14px', cursor: 'pointer'
+            }}
+          >
+            Log Out
+          </button>
+        </div>
       </header>
 
       <div className="dashboard-layout">
+        {/* Tabs */}
         <div className="dashboard-tabs">
-          <button 
-            className={`tab-btn ${activeTab === "donor" ? "active" : ""}`} 
+          <button
+            className={`tab-btn ${activeTab === "donor" ? "active" : ""}`}
             onClick={() => setActiveTab("donor")}
           >
-            Approve Requests (As Donor) 
+            Approve Requests
             {pendingOrders.length > 0 && <span className="badge">{pendingOrders.length}</span>}
           </button>
-          <button 
-            className={`tab-btn ${activeTab === "seeker" ? "active" : ""}`} 
+          <button
+            className={`tab-btn ${activeTab === "seeker" ? "active" : ""}`}
             onClick={() => setActiveTab("seeker")}
           >
-            My Orders (As Seeker)
+            My Requests
           </button>
         </div>
 
-        <div className="dashboard-content">
-          {activeTab === "donor" && (
-            <div className="dashboard-section">
-              <div className="section-head">
-                <div>
-                  <h3 className="section-title">Pending Approvals</h3>
-                  <p className="section-desc">Review and approve food requests from seekers.</p>
-                </div>
-                <button className="btn btn-ghost" onClick={fetchPendingOrders} style={{ fontSize: "0.82rem", display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <RefreshCw size={14} /> Refresh
-                </button>
+        {/* Donor Tab: Pending Orders */}
+        {activeTab === "donor" && (
+          <div className="dashboard-section">
+            <div className="section-head">
+              <div>
+                <h3 className="section-title">Pending Approvals</h3>
+                <p className="section-desc">Approve food requests from seekers.</p>
               </div>
+              <button
+                onClick={fetchPendingOrders}
+                style={{
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '6px',
+                  color: 'var(--text-subtext)', fontFamily: 'var(--font-heading)',
+                  fontWeight: 600, fontSize: '14px', padding: '8px 12px', borderRadius: '999px'
+                }}
+              >
+                <RefreshCw size={14} /> Refresh
+              </button>
+            </div>
 
-              {loadingDonor ? (
-                <div className="spinner" style={{ margin: "40px auto" }} />
-              ) : pendingOrders.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Inbox size={32} /></div>
-                  <p>No pending orders right now.</p>
-                </div>
-              ) : (
-                <div className="orders-grid">
-                  {pendingOrders.map((order) => (
+            {loadingDonor ? (
+              <div className="spinner" />
+            ) : pendingOrders.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon"><Inbox size={40} /></div>
+                <h3>No pending requests</h3>
+                <p>When seekers request your food, they'll appear here.</p>
+              </div>
+            ) : (
+              <div className="orders-grid">
+                {pendingOrders.map((order) => (
+                  <div className="dash-card" key={order._id}>
+                    <div className="dash-card-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '16px' }}>
+                        <Soup size={20} /> {order.foodId?.food_type || "Food"}
+                      </div>
+                      <span className="status-badge pending">Pending</span>
+                    </div>
+                    <div className="dash-card-body">
+                      <p><strong>{order.seekerName || order.seekerId?.name}</strong> requested your food.</p>
+                      <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
+                        <Mail size={14} style={{ opacity: 0.6 }} /> {order.seekerEmail || order.seekerId?.email}
+                      </p>
+                      {order.foodId?.location && (
+                        <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
+                          <MapPin size={14} style={{ opacity: 0.6 }} /> {order.foodId.location} ({order.foodId.amount})
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => handleConfirm(order._id)}
+                      disabled={confirmingId === order._id}
+                      style={{
+                        width: '100%', padding: '14px',
+                        background: 'var(--accent-black)', border: 'none', borderRadius: '999px',
+                        color: '#fff', fontFamily: 'var(--font-heading)', fontWeight: 700,
+                        fontSize: '15px', cursor: 'pointer', opacity: confirmingId === order._id ? 0.6 : 1,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
+                      }}
+                    >
+                      {confirmingId === order._id ? "Confirming…" : <><Check size={16} /> Approve & Confirm</>}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Seeker Tab: My Requests */}
+        {activeTab === "seeker" && (
+          <div className="dashboard-section">
+            <div className="section-head">
+              <div>
+                <h3 className="section-title">My Placed Requests</h3>
+                <p className="section-desc">Track the status of your food requests.</p>
+              </div>
+              <button
+                onClick={fetchMyRequests}
+                style={{
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '6px',
+                  color: 'var(--text-subtext)', fontFamily: 'var(--font-heading)',
+                  fontWeight: 600, fontSize: '14px', padding: '8px 12px', borderRadius: '999px'
+                }}
+              >
+                <RefreshCw size={14} /> Refresh
+              </button>
+            </div>
+
+            {loadingSeeker ? (
+              <div className="spinner" />
+            ) : myRequests.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon"><Package size={40} /></div>
+                <h3>No requests yet</h3>
+                <p>Browse available food and place your first request!</p>
+              </div>
+            ) : (
+              <div className="orders-grid">
+                {myRequests.map((order) => {
+                  const isConfirmed = order.status === "confirmed" || order.foodId?.isConfirmed;
+                  return (
                     <div className="dash-card" key={order._id}>
                       <div className="dash-card-header">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}>
-                          <Soup size={18} /> {order.foodId?.food_type || "Food"}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '16px' }}>
+                          <Soup size={20} /> {order.foodId?.food_type || "Food"}
                         </div>
-                        <span className="status-badge pending">Pending</span>
+                        <span className={`status-badge ${isConfirmed ? 'confirmed' : 'pending'}`}>
+                          {isConfirmed ? 'Approved ✓' : 'Pending'}
+                        </span>
                       </div>
                       <div className="dash-card-body">
-                        <p><strong>{order.seekerName || order.seekerId?.name}</strong> requested your food.</p>
-                        <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
-                          <Mail size={14} style={{ opacity: 0.7 }} /> {order.seekerEmail || order.seekerId?.email}
-                        </p>
+                        <p><strong>Donor:</strong> {order.donorId?.name || "Unknown"}</p>
                         {order.foodId?.location && (
-                          <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                            <MapPin size={14} style={{ opacity: 0.7 }} /> {order.foodId.location} ({order.foodId.amount})
+                          <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
+                            <MapPin size={14} style={{ opacity: 0.6 }} /> {order.foodId.location}
                           </p>
                         )}
+                        {isConfirmed && (
+                          <div style={{
+                            marginTop: '12px', background: '#E2F3F0', borderRadius: '12px', padding: '12px',
+                            display: 'flex', alignItems: 'center', gap: '10px'
+                          }}>
+                            <Phone size={16} color="#16A34A" />
+                            <div>
+                              <div style={{ fontSize: '11px', fontWeight: 700, color: '#16A34A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Donor Contact</div>
+                              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--text-heading)', fontSize: '16px' }}>
+                                {order.donorId?.contact || "Contact donor directly"}
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <div className="dash-card-footer">
-                        <button
-                          className="btn btn-primary w-full"
-                          onClick={() => handleConfirm(order._id)}
-                          disabled={confirmingId === order._id}
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                        >
-                          {confirmingId === order._id ? "Confirming…" : <><Check size={16} /> Approve Order</>}
-                        </button>
+                      <div style={{ marginTop: 12, fontSize: '13px', color: 'var(--text-subtext)', textAlign: 'center' }}>
+                        {isConfirmed 
+                          ? "✓ Approved — please go pick up your food!" 
+                          : "⏳ Waiting for donor to approve your request..."}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "seeker" && (
-            <div className="dashboard-section">
-              <div className="section-head">
-                <div>
-                  <h3 className="section-title">My Placed Orders</h3>
-                  <p className="section-desc">Track status of food you have requested.</p>
-                </div>
-                <button className="btn btn-ghost" onClick={fetchMyRequests} style={{ fontSize: "0.82rem", display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <RefreshCw size={14} /> Refresh
-                </button>
+                  );
+                })}
               </div>
-
-              {loadingSeeker ? (
-                <div className="spinner" style={{ margin: "40px auto" }} />
-              ) : myRequests.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Package size={32} /></div>
-                  <p>You haven't requested any food yet.</p>
-                </div>
-              ) : (
-                <div className="orders-grid">
-                  {myRequests.map((order) => {
-                    const isConfirmed = order.status === "confirmed" || order.foodId?.isConfirmed;
-                    return (
-                      <div className="dash-card" key={order._id}>
-                        <div className="dash-card-header">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}>
-                            <Soup size={18} /> {order.foodId?.food_type || "Food"}
-                          </div>
-                          <span className={`status-badge ${isConfirmed ? 'confirmed' : 'pending'}`}>
-                            {isConfirmed ? 'Approved' : 'Pending'}
-                          </span>
-                        </div>
-                        <div className="dash-card-body">
-                          <p><strong>Donor:</strong> {order.donorId?.name || "Unknown"}</p>
-                          {isConfirmed && order.donorId?.contact && (
-                            <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', color: 'var(--primary-light)' }}>
-                              📞 {order.donorId.contact}
-                            </p>
-                          )}
-                          {order.foodId?.location && (
-                            <p style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                              <MapPin size={14} style={{ opacity: 0.7 }} /> {order.foodId.location}
-                            </p>
-                          )}
-                        </div>
-                        <div className="dash-card-footer">
-                          {isConfirmed ? (
-                            <p style={{ fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center' }}>
-                              The donor has approved your request. Please contact them.
-                            </p>
-                          ) : (
-                            <p style={{ fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center' }}>
-                              Waiting for donor approval...
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {toast && (
-        <div className="toast">
+        <div style={{
+          position: "fixed", bottom: 100, left: "50%", transform: "translateX(-50%)",
+          background: "var(--accent-black)", color: "#fff",
+          padding: "14px 28px", borderRadius: "999px", fontSize: "15px", fontWeight: 600,
+          boxShadow: "0 12px 24px rgba(0,0,0,0.15)", zIndex: 9999, whiteSpace: "nowrap",
+          fontFamily: 'var(--font-heading)'
+        }}>
           {toast}
         </div>
       )}

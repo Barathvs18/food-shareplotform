@@ -60,6 +60,10 @@ export const placeOrder = async (req, res) => {
     if (new Date(food.available_time) < new Date())
       return res.status(400).json({ message: "This food listing has expired." });
 
+    // Prevent donor from ordering their own donation
+    if (String(food.donorId._id) === String(seeker._id))
+      return res.status(403).json({ message: "You cannot request your own food donation." });
+
     // Check if order already placed by this seeker
     const existing = await Order.findOne({ foodId: String(foodId), seekerId: seeker._id });
     if (existing) return res.status(400).json({ message: "You already placed an order for this food." });

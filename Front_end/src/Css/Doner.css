@@ -31,7 +31,7 @@
 .donor-main {
   max-width: 800px;
   margin: 0 auto;
-  padding: 40px 40px 120px 40px;
+  padding: 40px 40px calc(var(--nav-height) + 24px) 40px;
 }
 
 .donor-form-card {
@@ -176,7 +176,7 @@
 
 @media (max-width: 600px) {
   .donor-header { padding: 16px 20px; flex-direction: column; gap: 12px; align-items: flex-start; }
-  .donor-main { padding: 24px 16px 100px 16px; }
+  .donor-main { padding: 24px 16px calc(var(--nav-height) + 16px) 16px; }
   .donor-form-card { padding: 24px; }
   .form-row { grid-template-columns: 1fr; }
 }
