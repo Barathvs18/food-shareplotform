@@ -1,24 +1,17 @@
 import { Food } from "../Model/Food.js";
 import { Order } from "../Model/Order.js";
-import path from "path";
 
-// ── Donate food (with optional image upload via multer) ──────────────────────
+// ── Donate food (without image) ──────────────────────────────────────────────
 export const food_info = async (req, res) => {
   try {
     const { food_type, amount, location, contact, available_time } = req.body;
     const donorId = req.user._id;
 
-    // If image was uploaded via multer, store relative path
-    const food_img = req.file
-      ? `/uploads/${req.file.filename}`
-      : "";
-
     const newFood = await Food.create({
-      food_img,
-      food_type,
-      amount,
-      location,
-      contact,
+      food_type: String(food_type),
+      amount: String(amount),
+      location: String(location),
+      contact: String(contact),
       available_time: new Date(available_time),
       donorId,
     });
@@ -61,25 +54,23 @@ export const placeOrder = async (req, res) => {
     const { foodId } = req.body;
     const seeker = req.user;
 
-    const food = await Food.findById(foodId).populate("donorId", "name email");
+    const food = await Food.findById(String(foodId)).populate("donorId", "name email");
     if (!food) return res.status(404).json({ message: "Food not found." });
     if (food.isConfirmed) return res.status(400).json({ message: "This food has already been claimed." });
     if (new Date(food.available_time) < new Date())
       return res.status(400).json({ message: "This food listing has expired." });
 
     // Check if order already placed by this seeker
-    const existing = await Order.findOne({ foodId, seekerId: seeker._id });
+    const existing = await Order.findOne({ foodId: String(foodId), seekerId: seeker._id });
     if (existing) return res.status(400).json({ message: "You already placed an order for this food." });
 
     const order = await Order.create({
-      foodId,
+      foodId: String(foodId),
       seekerId: seeker._id,
       donorId: food.donorId._id,
       seekerName: seeker.name,
       seekerEmail: seeker.email,
     });
-
-
 
     return res.status(200).json({
       message: "Order placed! Donor has been notified.",
@@ -96,7 +87,7 @@ export const confirmOrder = async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    const order = await Order.findById(orderId).populate("foodId").populate("seekerId", "name email");
+    const order = await Order.findById(String(orderId)).populate("foodId").populate("seekerId", "name email");
     if (!order) return res.status(404).json({ message: "Order not found." });
 
     // Only the donor can confirm
@@ -109,8 +100,6 @@ export const confirmOrder = async (req, res) => {
 
     // Mark food as confirmed → hidden from seekers
     await Food.findByIdAndUpdate(order.foodId._id, { isConfirmed: true });
-
-
 
     return res.status(200).json({ message: "Order confirmed. Food is now hidden from other seekers." });
   } catch (error) {

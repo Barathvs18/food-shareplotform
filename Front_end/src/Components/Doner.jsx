@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { 
-  HandHeart, ArrowLeft, Camera, Salad, Drumstick, Sprout, 
-  Utensils, AlertTriangle, Check, Inbox, Soup, Mail, MapPin, RefreshCw 
+  HandHeart, ArrowLeft, Check, AlertTriangle, Inbox, Soup, Mail, MapPin, RefreshCw
 } from "lucide-react";
+import { CircleIconButton } from "./UI/CircleIconButton";
 
-const API = import.meta.env.VITE_API_URL;
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const Donor = () => {
   // Form state
@@ -41,7 +41,7 @@ export const Donor = () => {
     setLoadingOrders(true);
     try {
       const res = await axios.get(`${API}/api/food/pending-orders`, {
-        headers: { token },
+        headers: { Authorization: `Bearer ${token}` },
       });
       setOrders(res.data.orders || []);
     } catch {
@@ -51,8 +51,6 @@ export const Donor = () => {
     }
   };
 
-
-
   // Submit donation form
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,15 +58,16 @@ export const Donor = () => {
     setSubmitting(true);
 
     try {
-      const formData = new FormData();
-      formData.append("food_type", food_type);
-      formData.append("amount", amount);
-      formData.append("location", location);
-      formData.append("contact", contact);
-      formData.append("available_time", available_time);
+      const payload = {
+        food_type,
+        amount,
+        location,
+        contact,
+        available_time
+      };
 
-      await axios.post(`${API}/api/food/donate`, formData, {
-        headers: { token, "Content-Type": "multipart/form-data" },
+      await axios.post(`${API}/api/food/donate`, payload, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
 
       setFormMsg({ type: "success", text: "Food donation posted successfully!" });
@@ -81,12 +80,11 @@ export const Donor = () => {
     }
   };
 
-  // Donor confirms an order
   const handleConfirm = async (orderId) => {
     setConfirmingId(orderId);
     try {
       await axios.put(`${API}/api/food/confirm/${orderId}`, {}, {
-        headers: { token },
+        headers: { Authorization: `Bearer ${token}` },
       });
       showToast("✓ Order confirmed! The seeker has been notified.");
       fetchOrders();
@@ -101,24 +99,21 @@ export const Donor = () => {
     <div className="donor-page">
       {/* Header */}
       <header className="donor-header">
-        <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><HandHeart size={24} /> Donate Food</h2>
-        <button className="btn btn-ghost" style={{ fontSize: "0.85rem", padding: "8px 16px", display: 'flex', alignItems: 'center', gap: '6px' }}
-          onClick={() => navigate("/home")}>
-          <ArrowLeft size={16} /> Back
-        </button>
+        <CircleIconButton icon={ArrowLeft} onClick={() => navigate(-1)} size={40} />
+        <h2><HandHeart size={24} /> Donate Food</h2>
+        <div style={{ width: 40 }} /> {/* Spacer */}
       </header>
 
-      <div className="donor-layout">
-        {/* ── Left: Donation Form ── */}
-        <div className="donate-form-section">
-          <div>
-            <div className="section-title">Share Your Food</div>
-            <div className="section-desc">Fill in the details about the food you'd like to donate</div>
-          </div>
+      <div className="donor-main" style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+        {/* Left: Form */}
+        <div className="donor-form-card" style={{ flex: '1 1 400px' }}>
+          <h2 className="donor-form-title">Share Your Food</h2>
+          <p className="donor-form-sub">Fill in the details about the food you'd like to donate.</p>
 
-          <form className="donate-form" onSubmit={handleSubmit}>
+          <form className="donor-form" onSubmit={handleSubmit}>
+            
             <div className="form-row">
-              <div className="form-group">
+              <div className="input-group">
                 <label>Food Type</label>
                 <select value={food_type} onChange={(e) => setFoodType(e.target.value)} required>
                   <option value="">Select type…</option>
@@ -128,7 +123,7 @@ export const Donor = () => {
                   <option value="Mixed">Mixed</option>
                 </select>
               </div>
-              <div className="form-group">
+              <div className="input-group">
                 <label>Quantity</label>
                 <input
                   type="text"
@@ -140,7 +135,7 @@ export const Donor = () => {
               </div>
             </div>
 
-            <div className="form-group">
+            <div className="input-group">
               <label>Location / Address</label>
               <input
                 type="text"
@@ -152,7 +147,7 @@ export const Donor = () => {
             </div>
 
             <div className="form-row">
-              <div className="form-group">
+              <div className="input-group">
                 <label>Contact Number</label>
                 <input
                   type="text"
@@ -162,7 +157,7 @@ export const Donor = () => {
                   onChange={(e) => setContact(e.target.value)}
                 />
               </div>
-              <div className="form-group">
+              <div className="input-group">
                 <label>Available Until</label>
                 <input
                   type="datetime-local"
@@ -175,86 +170,90 @@ export const Donor = () => {
             </div>
 
             {formMsg.text && (
-              <div className={formMsg.type === "success" ? "auth-success" : "auth-error"} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{
+                background: formMsg.type === "success" ? "rgba(34, 197, 94, 0.1)" : "rgba(232, 84, 62, 0.1)",
+                color: formMsg.type === "success" ? "#16A34A" : "var(--highlight-red)",
+                padding: "12px 16px",
+                borderRadius: "999px",
+                fontSize: "14px",
+                display: 'flex', alignItems: 'center', gap: '8px'
+              }}>
                 {formMsg.type === "success" ? <Check size={18} /> : <AlertTriangle size={18} />} {formMsg.text}
               </div>
             )}
 
-            <button type="submit" className="donate-submit-btn" disabled={submitting} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-              {submitting ? "Posting…" : <><HandHeart size={20} /> Post Donation</>}
+            <button type="submit" className="submit-btn" disabled={submitting}>
+              {submitting ? "Posting…" : "Post Donation"}
             </button>
           </form>
         </div>
 
-        {/* ── Right: Pending Orders ── */}
-        <div className="pending-orders-section">
-          <div>
-            <div className="section-title">Pending Orders</div>
-            <div className="section-desc">
-              Seekers who've requested your food — confirm to hand it over
+        {/* Right: Orders */}
+        <div className="donor-form-card" style={{ flex: '1 1 300px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div>
+              <h2 className="donor-form-title" style={{ fontSize: '20px' }}>Pending Orders</h2>
+              <p className="donor-form-sub" style={{ marginBottom: 0 }}>Confirm requests to hand over food.</p>
             </div>
+            <button className="remove-file" onClick={fetchOrders} style={{ color: 'var(--text-heading)' }}>
+              <RefreshCw size={20} />
+            </button>
           </div>
 
           {loadingOrders ? (
-            <div className="spinner" />
+            <p style={{ textAlign: 'center', padding: 20 }}>Loading...</p>
           ) : orders.length === 0 ? (
-            <div className="no-orders">
-              <div className="no-orders-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Inbox size={32} /></div>
-              <p>No pending orders right now.<br />Post a donation to start receiving requests.</p>
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-subtext)' }}>
+              <Inbox size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
+              <p>No pending orders right now.</p>
             </div>
           ) : (
-            <div className="orders-list">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {orders.map((order) => (
-                <div className="order-card" key={order._id}>
-                  <div className="order-card-top">
-                    <div>
-                      <div className="order-food-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Soup size={18} /> {order.foodId?.food_type || "Food"}
-                      </div>
-                      <div className="order-seeker-info">
-                        <strong>{order.seekerName || order.seekerId?.name}</strong>
-                        {" "}wants this food
-                      </div>
-                      <div className="order-seeker-info" style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Mail size={14} style={{ opacity: 0.7 }} /> {order.seekerEmail || order.seekerId?.email}
-                      </div>
-                      {order.foodId?.location && (
-                        <div className="order-seeker-info" style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <MapPin size={14} style={{ opacity: 0.7 }} /> {order.foodId.location} · {order.foodId.amount}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      className="order-confirm-btn"
-                      onClick={() => handleConfirm(order._id)}
-                      disabled={confirmingId === order._id}
-                      style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                    >
-                      {confirmingId === order._id ? "…" : <><Check size={16} /> Confirm</>}
-                    </button>
+                <div key={order._id} style={{ 
+                  background: 'rgba(0,0,0,0.02)', 
+                  border: '1px dashed rgba(0,0,0,0.1)', 
+                  borderRadius: '16px', 
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, color: 'var(--text-heading)' }}>
+                    <Soup size={18} /> {order.foodId?.food_type || "Food"}
                   </div>
+                  <div style={{ fontSize: '14px', color: 'var(--text-subtext)' }}>
+                    <strong>{order.seekerName || order.seekerId?.name}</strong> wants this food
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: 4 }}>
+                      <Mail size={14} /> {order.seekerEmail || order.seekerId?.email}
+                    </div>
+                    {order.foodId?.location && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: 4 }}>
+                        <MapPin size={14} /> {order.foodId.location} · {order.foodId.amount}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => handleConfirm(order._id)}
+                    disabled={confirmingId === order._id}
+                    className="submit-btn"
+                    style={{ padding: '12px', fontSize: '14px', marginTop: 0 }}
+                  >
+                    {confirmingId === order._id ? "Confirming..." : "Confirm Handover"}
+                  </button>
                 </div>
               ))}
             </div>
           )}
-
-          <button
-            className="btn btn-ghost"
-            onClick={fetchOrders}
-            style={{ fontSize: "0.82rem", alignSelf: "flex-start", display: 'flex', alignItems: 'center', gap: '4px' }}
-          >
-            <RefreshCw size={14} /> Refresh orders
-          </button>
         </div>
       </div>
 
-      {/* Toast */}
       {toast && (
         <div style={{
-          position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)",
-          background: "#0d160d", border: "1px solid var(--border-green)", color: "var(--primary-light)",
-          padding: "12px 24px", borderRadius: "12px", fontSize: "0.9rem", fontWeight: 500,
-          boxShadow: "0 8px 32px rgba(0,0,0,0.5)", zIndex: 9999, whiteSpace: "nowrap",
+          position: "fixed", bottom: 100, left: "50%", transform: "translateX(-50%)",
+          background: "var(--accent-black)", color: "var(--text-white)",
+          padding: "14px 28px", borderRadius: "999px", fontSize: "15px", fontWeight: 600,
+          boxShadow: "0 12px 24px rgba(0,0,0,0.15)", zIndex: 9999, whiteSpace: "nowrap",
         }}>
           {toast}
         </div>

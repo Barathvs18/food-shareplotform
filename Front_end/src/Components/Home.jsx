@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { UtensilsCrossed, ChevronDown, Hand, CookingPot, ArrowRight, HandHeart, X, LogOut, LayoutDashboard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Grid, Bell, Search, SlidersHorizontal, LogOut } from "lucide-react";
+import { CircleIconButton } from "./UI/CircleIconButton";
+import { ProductCard } from "./UI/ProductCard";
+import { FloatingBottomNav } from "./UI/FloatingBottomNav";
+import axios from "axios";
+
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const Home = () => {
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userName, setUserName] = useState("");
-  const [userEmail, setUserEmail] = useState("");
+  const [foods, setFoods] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("All");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -15,8 +21,19 @@ export const Home = () => {
       return;
     }
     setUserName(localStorage.getItem("user_name") || "User");
-    setUserEmail(localStorage.getItem("user_email") || "");
+    fetchFoods(token);
   }, [navigate]);
+
+  const fetchFoods = async (token) => {
+    try {
+      const res = await axios.get(`${API}/api/food/seek`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setFoods(res.data.food_info || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("profile_token");
@@ -29,86 +46,76 @@ export const Home = () => {
     ? userName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
     : "U";
 
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const categories = ["All", "Groceries", "Breakfast", "Dinner", "Dessert"];
+  const colors = ['var(--card-yellow)', 'var(--card-pink)', '#E2F3F0', '#E5E0F5'];
 
   return (
-    <div className="home-page">
-      {/* Navbar */}
-      <nav className="home-nav">
-        <Link to="/home" className="home-brand">
-          <div className="brand-icon" style={{ width: 36, height: 36, fontSize: "1.1rem", borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <UtensilsCrossed size={20} />
+    <div className="discover-page">
+      {/* Top Bar */}
+      <header className="discover-header">
+        <CircleIconButton icon={Grid} onClick={() => {}} size={48} iconSize={20} />
+        <div className="header-right">
+          <CircleIconButton icon={LogOut} onClick={handleLogout} size={48} iconSize={20} />
+          <CircleIconButton icon={Bell} onClick={() => {}} size={48} iconSize={20} />
+          <button className="avatar-btn" onClick={() => navigate('/dashboard')}>
+            {initials}
+          </button>
+        </div>
+      </header>
+
+      <main className="discover-main">
+        {/* Heading */}
+        <h1 className="discover-heading">
+          What's Your <br />
+          <span className="text-accent-italic">Craving Today</span>
+        </h1>
+
+        {/* Search Row */}
+        <div className="search-row">
+          <div className="search-bar">
+            <Search size={20} color="var(--text-subtext)" />
+            <input type="text" placeholder="Search Your Item" />
           </div>
-          <span>Food Share</span>
-        </Link>
-        <div className="nav-right">
-          <div className="user-pill" onClick={() => setDropdownOpen(!dropdownOpen)}>
-            <div className="user-avatar">{initials}</div>
-            {userName}
-            <ChevronDown size={14} style={{ opacity: 0.6, marginLeft: 4 }} />
+          <button className="filter-btn">
+            <SlidersHorizontal size={20} color="#FFFFFF" />
+          </button>
+        </div>
+
+        {/* Categories */}
+        <div className="category-section">
+          <div className="section-header">
+            <h2 className="heading-md">Category</h2>
+            <button className="see-all-btn">See All</button>
           </div>
-          {/* Dropdown Menu */}
-          {dropdownOpen && (
-            <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 199 }} 
-                onClick={() => setDropdownOpen(false)} 
+          <div className="category-tabs">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`category-tab ${activeCategory === cat ? 'active' : ''}`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Product List */}
+        <div className="product-list">
+          {foods.length === 0 ? (
+            <p className="text-subtext" style={{ textAlign: 'center', marginTop: '24px' }}>No food available right now.</p>
+          ) : (
+            foods.map((food, idx) => (
+              <ProductCard 
+                key={food._id} 
+                product={food} 
+                bgColor={colors[idx % colors.length]} 
               />
-              <div className="profile-dropdown">
-                <div className="dropdown-header">
-                  <div className="dropdown-name">{userName}</div>
-                  <div className="dropdown-email">{userEmail}</div>
-                </div>
-                <div className="dropdown-links">
-                  <Link to="/dashboard" className="dropdown-item">
-                    <LayoutDashboard size={16} /> My Dashboard
-                  </Link>
-                  <button className="dropdown-item logout-item" onClick={handleLogout}>
-                    <LogOut size={16} /> Log Out
-                  </button>
-                </div>
-              </div>
-            </>
+            ))
           )}
-        </div>
-      </nav>
-
-      {/* Main */}
-      <main className="home-main">
-        <div className="home-greeting">
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>{greeting}, {userName} <Hand size={24} style={{ color: '#eab308' }} /></h2>
-          <p>What would you like to do today?</p>
-        </div>
-
-        {/* Two Action Cards */}
-        <div className="home-options">
-          {/* Seek Food */}
-          <Link to="/seeker" className="option-card seek">
-            <div className="option-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CookingPot size={28} /></div>
-            <div className="option-title">Seek Food</div>
-            <p className="option-desc">
-              Browse available food donations near you. Find meals posted
-              by generous donors in your community and place an order.
-            </p>
-            <div className="option-arrow">Browse available food <ArrowRight size={16} className="inline-icon" /></div>
-          </Link>
-
-          {/* Donate Food */}
-          <Link to="/donor" className="option-card donate">
-            <div className="option-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><HandHeart size={28} /></div>
-            <div className="option-title">Donate Food</div>
-            <p className="option-desc">
-              Share your surplus food with those in need. Post what you
-              have, set an availability window, and confirm orders from seekers.
-            </p>
-            <div className="option-arrow">Share your food <ArrowRight size={16} className="inline-icon" /></div>
-          </Link>
         </div>
       </main>
 
-      {/* Remove old profile drawer */}
     </div>
   );
 };
